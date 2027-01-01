@@ -1,9 +1,260 @@
-<div id="output" class="output-area empty">Your prompt will appear here...</div>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AnimePrompt AI</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;500;600&display=swap');
 
-<div class="btn-row">
-  <button class="btn btn-primary" onclick="buildPrompt()">⚡ Build Prompt</button>
-  <button class="btn btn-secondary" onclick="copyPrompt()">Copy</button>
-  <span class="copy-feedback" id="copyFeedback">Copied!</span>
-  <button class="btn btn-ghost" onclick="saveToGallery()">Save to Gallery</button>
-  <button class="btn btn-ghost" onclick="clearAll()">Clear</button>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #12121a;
+    --card: #1a1a26;
+    --border: #2a2a3e;
+    --accent: #7c3aed;
+    --accent2: #06b6d4;
+    --accent3: #f59e0b;
+    --text: #e2e8f0;
+    --muted: #64748b;
+    --glow: 0 0 20px rgba(124,58,237,0.4);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Rajdhani', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: 
+      radial-gradient(ellipse at 20% 20%, rgba(124,58,237,0.08) 0%, transparent 50%),
+      radial-gradient(ellipse at 80% 80%, rgba(6,182,212,0.06) 0%, transparent 50%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container { max-width: 1100px; margin: 0 auto; padding: 0 20px; position: relative; z-index: 1; }
+
+  header { padding: 24px 0 16px; border-bottom: 1px solid var(--border); margin-bottom: 40px; }
+
+  .logo { font-family: 'Orbitron', monospace; font-size: 1.6rem; font-weight: 900; background: linear-gradient(90deg, var(--accent), var(--accent2)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; letter-spacing: 2px; }
+
+  .logo span { color: var(--accent3); -webkit-text-fill-color: var(--accent3); }
+
+  .tagline { color: var(--muted); font-size: 0.9rem; margin-top: 4px; letter-spacing: 1px; }
+
+  .section-title { font-family: 'Orbitron', monospace; font-size: 0.75rem; letter-spacing: 3px; color: var(--accent2); text-transform: uppercase; margin-bottom: 16px; }
+
+  .builder { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 28px; margin-bottom: 40px; box-shadow: var(--glow); }
+
+  .fields-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px; }
+
+  @media (max-width: 600px) { .fields-grid { grid-template-columns: 1fr; } }
+
+  .field label { display: block; font-size: 0.8rem; letter-spacing: 1px; color: var(--muted); text-transform: uppercase; margin-bottom: 8px; }
+
+  .field input, .field select { width: 100%; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; color: var(--text); font-family: 'Rajdhani', sans-serif; font-size: 1rem; outline: none; transition: border-color 0.2s; }
+
+  .field input:focus, .field select:focus { border-color: var(--accent); }
+
+  .field select option { background: var(--surface); }
+
+  .output-area { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 14px; min-height: 80px; font-size: 0.95rem; line-height: 1.6; color: var(--text); margin-bottom: 16px; white-space: pre-wrap; word-break: break-word; }
+
+  .output-area.empty { color: var(--muted); font-style: italic; }
+
+  .btn-row { display: flex; gap: 12px; flex-wrap: wrap; }
+
+  .btn { padding: 10px 22px; border-radius: 8px; border: none; font-family: 'Rajdhani', sans-serif; font-size: 1rem; font-weight: 600; letter-spacing: 1px; cursor: pointer; transition: all 0.2s; }
+
+  .btn-primary { background: linear-gradient(135deg, var(--accent), #5b21b6); color: #fff; box-shadow: 0 0 16px rgba(124,58,237,0.4); }
+
+  .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 0 24px rgba(124,58,237,0.6); }
+
+  .btn-secondary { background: transparent; color: var(--accent2); border: 1px solid var(--accent2); }
+
+  .btn-secondary:hover { background: rgba(6,182,212,0.1); }
+
+  .btn-ghost { background: transparent; color: var(--muted); border: 1px solid var(--border); }
+
+  .btn-ghost:hover { color: var(--text); border-color: var(--muted); }
+
+  .copy-feedback { font-size: 0.8rem; color: var(--accent2); margin-left: 8px; opacity: 0; transition: opacity 0.3s; }
+  .copy-feedback.show { opacity: 1; }
+
+  .quick-picks { margin-bottom: 40px; }
+
+  .picks-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+
+  .pick-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; cursor: pointer; transition: all 0.2s; }
+
+  .pick-card:hover { border-color: var(--accent); box-shadow: 0 0 12px rgba(124,58,237,0.3); transform: translateY(-2px); }
+
+  .pick-title { font-weight: 600; font-size: 0.95rem; margin-bottom: 4px; color: var(--text); }
+
+  .pick-sub { font-size: 0.8rem; color: var(--muted); }
+
+  .gallery { margin-bottom: 40px; }
+
+  .gallery-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+
+  .gallery-item { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; transition: all 0.2s; }
+
+  .gallery-item:hover { border-color: var(--accent); }
+
+  .gallery-label { font-size: 0.75rem; color: var(--accent3); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
+
+  .gallery-prompt { font-size: 0.88rem; color: var(--text); line-height: 1.5; margin-bottom: 12px; }
+
+  .gallery-actions { display: flex; gap: 8px; }
+
+  .btn-small { padding: 5px 12px; font-size: 0.8rem; border-radius: 6px; border: none; cursor: pointer; font-family: 'Rajdhani', sans-serif; font-weight: 600; letter-spacing: 0.5px; transition: all 0.2s; }
+
+  .btn-small-primary { background: var(--accent); color: #fff; }
+  .btn-small-primary:hover { background: #6d28d9; }
+
+  .btn-small-ghost { background: transparent; color: var(--muted); border: 1px solid var(--border); }
+  .btn-small-ghost:hover { color: #ef4444; border-color: #ef4444; }
+
+  .empty-gallery { grid-column: 1/-1; text-align: center; padding: 40px; color: var(--muted); font-size: 0.95rem; }
+
+  .sites { margin-bottom: 40px; }
+  .sites-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+
+  .site-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; text-decoration: none; display: block; transition: all 0.2s; }
+
+  .site-card:hover { border-color: var(--accent2); transform: translateY(-2px); }
+
+  .site-name { font-weight: 700; font-size: 1rem; color: var(--accent2); margin-bottom: 4px; }
+  .site-desc { font-size: 0.82rem; color: var(--muted); }
+
+  footer { border-top: 1px solid var(--border); padding: 20px 0; text-align: center; color: var(--muted); font-size: 0.82rem; }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div class="logo">Anime<span>Prompt</span> AI</div>
+    <div class="tagline">Generate · Copy · Create</div>
+  </header>
+  <div class="builder">
+    <div class="section-title">⚡ Prompt Builder</div>
+    <div class="fields-grid">
+      <div class="field"><label>Character / Subject</label><input type="text" id="character" placeholder="e.g. Zoro, a samurai girl, Naruto"></div>
+      <div class="field"><label>Opponent / Extra</label><input type="text" id="opponent" placeholder="e.g. Mihawk, dragon, alone"></div>
+      <div class="field"><label>Scene / Location</label><input type="text" id="scene" placeholder="e.g. stormy cliffside, cherry blossom forest"></div>
+      <div class="field"><label>Art Style</label><select id="style"><option value="One Piece anime art style, Eiichiro Oda style">One Piece</option><option value="Demon Slayer anime art style, Kimetsu no Yaiba style">Demon Slayer</option><option value="Naruto Shippuden anime art style">Naruto</option><option value="Jujutsu Kaisen anime art style">Jujutsu Kaisen</option><option value="Studio Ghibli art style, Hayao Miyazaki">Studio Ghibli</option><option value="Attack on Titan anime art style">Attack on Titan</option><option value="Dragon Ball Z anime art style">Dragon Ball Z</option><option value="generic anime art style, vibrant colors, detailed linework">Generic Anime</option></select></div>
+      <div class="field"><label>Mood / Lighting</label><select id="mood"><option value="epic cinematic lighting, dramatic shadows">Epic / Cinematic</option><option value="soft warm lighting, peaceful atmosphere">Peaceful / Soft</option><option value="dark moody atmosphere, stormy weather, lightning">Dark / Stormy</option><option value="golden hour lighting, sunset colors">Golden Hour</option><option value="neon lights, cyberpunk atmosphere, night scene">Neon / Night</option><option value="bright cheerful lighting, vibrant colors">Bright / Cheerful</option></select></div>
+      <div class="field"><label>Quality Tags</label><select id="quality"><option value="masterpiece, best quality, highly detailed, 4k, sharp focus">Ultra (masterpiece 4k)</option><option value="high quality, detailed, sharp">High</option><option value="detailed">Standard</option></select></div>
+    </div>
+    <div id="output" class="output-area empty">Your prompt will appear here...</div>
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="buildPrompt()">⚡ Build Prompt</button>
+      <button class="btn btn-secondary" onclick="copyPrompt()">Copy</button>
+      <span class="copy-feedback" id="copyFeedback">Copied!</span>
+      <button class="btn btn-ghost" onclick="saveToGallery()">Save to Gallery</button>
+      <button class="btn btn-ghost" onclick="clearAll()">Clear</button>
+    </div>
+  </div>
+  <div class="quick-picks">
+    <div class="section-title">🔥 Quick Picks</div>
+    <div class="picks-grid" id="picksGrid"></div>
+  </div>
+  <div class="gallery">
+    <div class="section-title">📁 My Saved Prompts</div>
+    <div class="gallery-grid" id="galleryGrid"><div class="empty-gallery">No saved prompts yet. Build one and click Save.</div></div>
+  </div>
+  <div class="sites">
+    <div class="section-title">🌐 Paste Your Prompt Here</div>
+    <div class="sites-grid">
+      <a class="site-card" href="https://www.bing.com/images/create" target="_blank"><div class="site-name">Bing Image Creator</div><div class="site-desc">Free, fast, no account needed</div></a>
+      <a class="site-card" href="https://tensor.art" target="_blank"><div class="site-name">Tensor.Art</div><div class="site-desc">Anime models, free daily credits</div></a>
+      <a class="site-card" href="https://www.seaart.ai" target="_blank"><div class="site-name">SeaArt.ai</div><div class="site-desc">One Piece style models, free tier</div></a>
+      <a class="site-card" href="https://ideogram.ai" target="_blank"><div class="site-name">Ideogram.ai</div><div class="site-desc">Great for action scenes, free</div></a>
+    </div>
+  </div>
+  <footer>AnimePrompt AI — built for you 🗡️</footer>
 </div>
+<script>
+const QUICK_PICKS = [
+  { title: "Zoro vs Mihawk", sub: "One Piece · Epic duel", character: "Roronoa Zoro", opponent: "Dracule Mihawk", scene: "rocky cliffside island, stormy ocean", style: "One Piece anime art style, Eiichiro Oda style", mood: "dark moody atmosphere, stormy weather, lightning", quality: "masterpiece, best quality, highly detailed, 4k, sharp focus" },
+  { title: "Tanjiro Final Battle", sub: "Demon Slayer · Dramatic", character: "Tanjiro Kamado", opponent: "Muzan Kibutsuji", scene: "burning ruins at night, sakura petals", style: "Demon Slayer anime art style, Kimetsu no Yaiba style", mood: "dark moody atmosphere, stormy weather, lightning", quality: "masterpiece, best quality, highly detailed, 4k, sharp focus" },
+  { title: "Naruto vs Sasuke", sub: "Naruto · Valley of the End", character: "Naruto Uzumaki", opponent: "Sasuke Uchiha", scene: "Valley of the End waterfall, giant statues", style: "Naruto Shippuden anime art style", mood: "epic cinematic lighting, dramatic shadows", quality: "masterpiece, best quality, highly detailed, 4k, sharp focus" },
+  { title: "Ghibli Forest Spirit", sub: "Studio Ghibli · Peaceful", character: "a young girl with a spirit creature", opponent: "alone", scene: "ancient forest, glowing mushrooms, stream", style: "Studio Ghibli art style, Hayao Miyazaki", mood: "soft warm lighting, peaceful atmosphere", quality: "masterpiece, best quality, highly detailed, 4k, sharp focus" },
+  { title: "Gojo vs Sukuna", sub: "JJK · Infinity clash", character: "Satoru Gojo", opponent: "Ryomen Sukuna", scene: "destroyed cityscape, floating debris", style: "Jujutsu Kaisen anime art style", mood: "epic cinematic lighting, dramatic shadows", quality: "masterpiece, best quality, highly detailed, 4k, sharp focus" },
+  { title: "Goku Ultra Instinct", sub: "DBZ · Power surge", character: "Goku Ultra Instinct", opponent: "alone, aura exploding", scene: "Tournament of Power ring, universe background", style: "Dragon Ball Z anime art style", mood: "epic cinematic lighting, dramatic shadows", quality: "masterpiece, best quality, highly detailed, 4k, sharp focus" },
+];
+let gallery = JSON.parse(localStorage.getItem('animeprompt_gallery') || '[]');
+function buildPromptFromData(data) {
+  const parts = [];
+  if (data.character) parts.push(data.character);
+  if (data.opponent && data.opponent !== 'alone') parts.push(`vs ${data.opponent}`);
+  else if (data.opponent === 'alone') parts.push('standing alone');
+  if (data.scene) parts.push(data.scene);
+  parts.push(data.style);
+  parts.push(data.mood);
+  parts.push('dynamic action pose, intricate details, anime key visual');
+  parts.push(data.quality);
+  return parts.join(', ');
+}
+function buildPrompt() {
+  const data = { character: document.getElementById('character').value.trim(), opponent: document.getElementById('opponent').value.trim(), scene: document.getElementById('scene').value.trim(), style: document.getElementById('style').value, mood: document.getElementById('mood').value, quality: document.getElementById('quality').value };
+  if (!data.character && !data.scene) { alert('Fill in at least Character or Scene.'); return; }
+  const prompt = buildPromptFromData(data);
+  const el = document.getElementById('output');
+  el.textContent = prompt;
+  el.classList.remove('empty');
+  el.dataset.prompt = prompt;
+  el.dataset.label = [data.character, data.opponent].filter(Boolean).join(' vs ') || 'Custom prompt';
+}
+function copyPrompt() {
+  const el = document.getElementById('output');
+  const text = el.dataset.prompt || el.textContent;
+  if (!text || el.classList.contains('empty')) return;
+  navigator.clipboard.writeText(text).then(() => { const fb = document.getElementById('copyFeedback'); fb.classList.add('show'); setTimeout(() => fb.classList.remove('show'), 2000); });
+}
+function saveToGallery() {
+  const el = document.getElementById('output');
+  if (!el.dataset.prompt) { alert('Build a prompt first.'); return; }
+  const item = { id: Date.now(), label: el.dataset.label || 'Custom prompt', prompt: el.dataset.prompt };
+  gallery.unshift(item);
+  localStorage.setItem('animeprompt_gallery', JSON.stringify(gallery));
+  renderGallery();
+}
+function deleteFromGallery(id) { gallery = gallery.filter(i => i.id !== id); localStorage.setItem('animeprompt_gallery', JSON.stringify(gallery)); renderGallery(); }
+function copyFromGallery(prompt) { navigator.clipboard.writeText(prompt); }
+function renderGallery() {
+  const grid = document.getElementById('galleryGrid');
+  if (!gallery.length) { grid.innerHTML = '<div class="empty-gallery">No saved prompts yet. Build one and click Save.</div>'; return; }
+  grid.innerHTML = gallery.map(item => `<div class="gallery-item"><div class="gallery-label">${item.label}</div><div class="gallery-prompt">${item.prompt}</div><div class="gallery-actions"><button class="btn-small btn-small-primary" onclick="copyFromGallery(${JSON.stringify(item.prompt)})">Copy</button><button class="btn-small btn-small-ghost" onclick="deleteFromGallery(${item.id})">Delete</button></div></div>`).join('');
+}
+function loadQuickPick(pick) {
+  document.getElementById('character').value = pick.character;
+  document.getElementById('opponent').value = pick.opponent;
+  document.getElementById('scene').value = pick.scene;
+  ['style','mood','quality'].forEach(id => { const sel = document.getElementById(id); for (let opt of sel.options) { if (opt.value === pick[id]) { sel.value = pick[id]; break; } } });
+  const prompt = buildPromptFromData(pick);
+  const el = document.getElementById('output');
+  el.textContent = prompt; el.classList.remove('empty'); el.dataset.prompt = prompt; el.dataset.label = pick.title;
+}
+function clearAll() {
+  ['character','opponent','scene'].forEach(id => document.getElementById(id).value = '');
+  const el = document.getElementById('output');
+  el.textContent = 'Your prompt will appear here...'; el.classList.add('empty'); delete el.dataset.prompt; delete el.dataset.label;
+}
+function renderQuickPicks() {
+  document.getElementById('picksGrid').innerHTML = QUICK_PICKS.map((p, i) => `<div class="pick-card" onclick="loadQuickPick(QUICK_PICKS[${i}])"><div class="pick-title">${p.title}</div><div class="pick-sub">${p.sub}</div></div>`).join('');
+}
+renderQuickPicks();
+renderGallery();
+</script>
+</body>
+</html>
